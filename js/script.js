@@ -86,12 +86,7 @@ tabs.forEach((tab) => {
     } else if (currentQuery) {
       runSearch(currentQuery);
     } else {
-      resultsEl.innerHTML = "";
-      showStatus(
-        currentTab === "filmes"
-          ? "Digite o nome de um filme para começar a sessão."
-          : "Digite o nome de uma série para começar a sessão."
-      );
+      loadPopular();
     }
   });
 });
@@ -152,6 +147,37 @@ async function runSearch(query) {
   } catch (err) {
     console.error(err);
     showStatus("Não foi possível buscar agora. Verifique sua conexão ou a chave da API.");
+  }
+}
+
+async function loadPopular() {
+  if (!TMDB_API_KEY || TMDB_API_KEY === "COLE_SUA_CHAVE_AQUI") {
+    showStatus(
+      "Falta configurar a chave da API do TMDB. Abra script.js e cole sua chave na constante TMDB_API_KEY."
+    );
+    return;
+  }
+
+  const mediaType = currentTab === "series" ? "tv" : "movie";
+  showStatus("Carregando os mais populares...");
+  resultsEl.innerHTML = "";
+
+  try {
+    const url = `${API_BASE}/${mediaType}/popular?api_key=${TMDB_API_KEY}&language=pt-BR&page=1`;
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error(`Erro na API: ${response.status}`);
+    }
+
+    const data = await response.json();
+    const items = (data.results || []).map((r) => normalizeItem(r, mediaType));
+
+    hideStatus();
+    renderResults(items);
+  } catch (err) {
+    console.error(err);
+    showStatus("Não foi possível carregar os populares agora.");
   }
 }
 
@@ -266,4 +292,4 @@ function hideStatus() {
 // Inicialização
 // ----------------------------------------------------------
 updateFavCount();
-showStatus("Digite o nome de um filme para começar a sessão.");
+loadPopular();
